@@ -3,6 +3,7 @@ from pathlib import Path
 from langchain_ollama import ChatOllama
 from triage.models import ClaimData, InvestigationResult, ReviewDecision
 from triage.state import TriageState
+from langgraph.types import interrupt
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 
@@ -119,4 +120,21 @@ def escalate_fallback_node(state: TriageState) -> dict:
             action="escalate",
             rationale=f"Max step limit ({max_steps}) reached without resolving missing information.",
         )
+    }
+
+def human_approval_node(state: TriageState) -> dict:
+    claim = state["claim"]
+    decision = state["decision"]
+
+    human_response = interrupt({
+        "question": "Approve payout recommendation?",
+        "policy_id": claim.policy_id,
+        "estimated_amount": claim.estimated_amount,
+        "reviewer_rationale": decision.rationale,
+    })
+    approved = str(human_response).strip().lower() in {"approve", "yes", "y", "true"}
+    return {
+        "human_approved": approved,
+        "final_status": "approved_by_human" if approved else "rejected_by_human",
+        "steps": state.get("steps", 0) + 1,
     }

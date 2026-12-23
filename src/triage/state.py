@@ -8,3 +8,5 @@ class TriageState(TypedDict, total=False):
     decision: ReviewDecision
     steps: int
     max_steps: int
+    human_approved: bool | None
+    final_status: str
