@@ -12,7 +12,7 @@ def route_after_review(state: TriageState) -> str:
         return "escalate_fallback"
     return "investigator"
 
-def build_graph():
+def build_graph(checkpointer=None):
     builder = StateGraph(TriageState)
 
     builder.add_node("extractor", extractor_node)
@@ -34,4 +34,4 @@ def build_graph():
     )
     builder.add_edge("escalate_fallback", END)
 
-    return builder.compile()
+    return builder.compile(checkpointer=checkpointer)
