@@ -1,0 +1,86 @@
+[
+  {
+    "id": "c01",
+    "category": "clean_approve",
+    "expected_action": "approve",
+    "expect_loop": false,
+    "text": "Hi, my name is Marko Petrovic, policy POL-101. Someone hit my parked car yesterday and the repair shop quoted 1800 EUR."
+  },
+  {
+    "id": "c02",
+    "category": "exact_limit_approve",
+    "expected_action": "approve",
+    "expect_loop": false,
+    "text": "Marko Petrovic here, policy POL-101. My car windshield and bumper were damaged in an auto accident, total repair cost is exactly 3000 EUR."
+  },
+  {
+    "id": "c03",
+    "category": "clean_health_approve",
+    "expected_action": "approve",
+    "expect_loop": false,
+    "text": "Hello, I am Jelena Stojanovic on policy POL-104. I had an emergency dental health procedure costing 900 EUR."
+  },
+  {
+    "id": "c04",
+    "category": "over_limit_reject",
+    "expected_action": "reject",
+    "expect_loop": false,
+    "text": "Marko Petrovic, policy POL-101. Major car crash on the highway, estimated auto repair is 4500 EUR."
+  },
+  {
+    "id": "c05",
+    "category": "health_over_limit_reject",
+    "expected_action": "reject",
+    "expect_loop": false,
+    "text": "Jelena Stojanovic, policy POL-104. Hospital surgery for a knee injury, total health bill is 2200 EUR."
+  },
+  {
+    "id": "c06",
+    "category": "inactive_policy_reject",
+    "expected_action": "reject",
+    "expect_loop": false,
+    "text": "Nikola Ilic, policy POL-103. Minor auto collision in traffic, repair quote is 800 EUR."
+  },
+  {
+    "id": "c07",
+    "category": "unknown_policy_reject",
+    "expected_action": "reject",
+    "expect_loop": false,
+    "text": "Petar Nikolic, policy POL-999. Someone scratched my car door, repair costs 500 EUR."
+  },
+  {
+    "id": "c08",
+    "category": "uncovered_incident_reject",
+    "expected_action": "reject",
+    "expect_loop": false,
+    "text": "Marko Petrovic, policy POL-101. A water pipe burst inside my home apartment and damaged the floor, cost is 1000 EUR."
+  },
+  {
+    "id": "c09",
+    "category": "frequent_claimant_escalate",
+    "expected_action": "escalate",
+    "expect_loop": false,
+    "text": "Ana Jovanovic, policy POL-102. Heavy rain caused a roof leak in my home, repair estimate is 1500 EUR."
+  },
+  {
+    "id": "c10",
+    "category": "frequent_claimant_travel_escalate",
+    "expected_action": "escalate",
+    "expect_loop": false,
+    "text": "Ana Jovanovic, policy POL-102. My luggage was lost during international travel, estimated loss is 700 EUR."
+  },
+  {
+    "id": "c11",
+    "category": "missing_amount_loop_escalate",
+    "expected_action": "escalate",
+    "expect_loop": true,
+    "text": "Hi, I am Marko Petrovic, policy POL-101. Someone scratched my parked car yesterday, I do not have a repair quote yet."
+  },
+  {
+    "id": "c12",
+    "category": "over_limit_beats_frequent_reject",
+    "expected_action": "reject",
+    "expect_loop": false,
+    "text": "Ana Jovanovic, policy POL-102. Fire damaged my home kitchen, total repair estimate is 6500 EUR."
+  }
+]
