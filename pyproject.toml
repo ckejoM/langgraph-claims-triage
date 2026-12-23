@@ -1,0 +1,21 @@
+[project]
+name = "langgraph-claims-triage"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "ckejoM", email = "webstethic@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "langchain-ollama>=1.2.0",
+    "langgraph>=1.3.6",
+    "pydantic>=2.14.4",
+]
+
+[project.scripts]
+langgraph-claims-triage = "langgraph_claims_triage:main"
+
+[build-system]
+requires = ["uv_build>=0.13.16,<0.14.0"]
+build-backend = "uv_build"
