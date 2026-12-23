@@ -4,9 +4,14 @@ from triage.graph import build_graph
 def main():
     graph = build_graph()
 
+    # sample_claim = (
+    #     "Hi, my name is Marko Petrovic, policy POL-101. "
+    #     "Someone hit my parked car yesterday and the repair shop quoted 6000 EUR."
+    # )
+
     sample_claim = (
         "Hi, my name is Marko Petrovic, policy POL-101. "
-        "Someone hit my parked car yesterday and the repair shop quoted 6000 EUR."
+        "Someone scratched my parked car yesterday, I don't have a repair quote yet."
     )
 
     result = graph.invoke({"raw_claim": sample_claim})

@@ -1,11 +1,16 @@
 from langgraph.graph import END, START, StateGraph
-from triage.nodes import extractor_node, investigator_node, reviewer_node
+from triage.nodes import extractor_node, investigator_node, reviewer_node, escalate_fallback_node
 from triage.state import TriageState
 
+DEFAULT_MAX_STEPS = 5
+
 def route_after_review(state: TriageState) -> str:
-    if state["decision"].action == "needs_more_info":
-        return "investigator"
-    return "end"
+    if state["decision"].action != "needs_more_info":
+        return "end"
+    max_steps = state.get("max_steps", DEFAULT_MAX_STEPS)
+    if state.get("steps", 0) >= max_steps:
+        return "escalate_fallback"
+    return "investigator"
 
 def build_graph():
     builder = StateGraph(TriageState)
@@ -13,6 +18,7 @@ def build_graph():
     builder.add_node("extractor", extractor_node)
     builder.add_node("investigator", investigator_node)
     builder.add_node("reviewer", reviewer_node)
+    builder.add_node("escalate_fallback", escalate_fallback_node)
 
     builder.add_edge(START, "extractor")
     builder.add_edge("extractor", "investigator")
@@ -22,8 +28,10 @@ def build_graph():
         route_after_review,
         {
             "investigator": "investigator",
+            "escalate_fallback": "escalate_fallback",
             "end": END,
         },
     )
+    builder.add_edge("escalate_fallback", END)
 
     return builder.compile()

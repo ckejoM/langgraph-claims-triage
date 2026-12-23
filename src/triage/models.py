@@ -29,7 +29,7 @@ class InvestigationResult(BaseModel):
     policy_active: bool = False
     covered_incident: bool = False
     coverage_limit: float = 0.0
-    within_limit: bool = False
+    within_limit: bool | None = None
     prior_claims_count: int = 0
     risk_flags: list[str] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)

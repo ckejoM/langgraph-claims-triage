@@ -58,7 +58,7 @@ def investigator_node(state: TriageState) -> dict:
 
     limit = float(policy["limit"])
     if claim.estimated_amount is None:
-        within_limit = False
+        within_limit = None
         risk_flags.append("missing_amount")
     elif claim.estimated_amount > limit:
         within_limit = False
@@ -87,16 +87,15 @@ def investigator_node(state: TriageState) -> dict:
     }
 
 REVIEWER_PROMPT = (
-    "You are an insurance claims reviewer. Decide one action based strictly on the "
-    "extracted claim and deterministic investigation result:\n"
-    "- 'reject': if policy_found is false, policy_active is false, covered_incident is false, "
-    "or over_coverage_limit is in risk_flags.\n"
-    "- 'needs_more_info': if policy is active and covered, but missing_amount is in risk_flags "
-    "or critical claim details are missing.\n"
-    "- 'escalate': if frequent_claimant is in risk_flags or the case looks suspicious.\n"
-    "- 'approve': only if policy is active, covered, within_limit is true, and risk_flags is empty.\n"
-    "Keep rationale short and grounded in the facts."
+    "You are an insurance claims reviewer. Check these rules in exact order and pick the FIRST one that applies:\n"
+    "1. 'reject': ONLY if risk_flags contains policy_not_found, inactive_policy, incident_not_covered, or over_coverage_limit.\n"
+    "2. 'needs_more_info': if risk_flags contains missing_amount (NEVER reject when estimated_amount is null).\n"
+    "3. 'escalate': if risk_flags contains frequent_claimant or anything suspicious.\n"
+    "4. 'approve': if risk_flags is empty and within_limit is true.\n"
+    "Keep rationale short and grounded in the facts.\n" \
+    "Example: if risk_flags is ['missing_amount'], you MUST return action='needs_more_info'.\n"
 )
+
 def reviewer_node(state: TriageState) -> dict:
     llm = ChatOllama(model="llama3.2:3b", temperature=0)
     structured_llm = llm.with_structured_output(ReviewDecision)
@@ -111,4 +110,13 @@ def reviewer_node(state: TriageState) -> dict:
     return {
         "decision": decision,
         "steps": state.get("steps", 0) + 1,
+    }
+
+def escalate_fallback_node(state: TriageState) -> dict:
+    max_steps = state.get("max_steps", 5)
+    return {
+        "decision": ReviewDecision(
+            action="escalate",
+            rationale=f"Max step limit ({max_steps}) reached without resolving missing information.",
+        )
     }
