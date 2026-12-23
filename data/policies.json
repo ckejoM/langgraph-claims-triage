@@ -1,0 +1,26 @@
+{
+  "POL-101": {
+    "holder": "Marko Petrovic",
+    "active": true,
+    "covered_incidents": ["auto"],
+    "limit": 3000.0
+  },
+  "POL-102": {
+    "holder": "Ana Jovanovic",
+    "active": true,
+    "covered_incidents": ["home", "travel"],
+    "limit": 5000.0
+  },
+  "POL-103": {
+    "holder": "Nikola Ilic",
+    "active": false,
+    "covered_incidents": ["auto"],
+    "limit": 2000.0
+  },
+  "POL-104": {
+    "holder": "Jelena Stojanovic",
+    "active": true,
+    "covered_incidents": ["health"],
+    "limit": 1500.0
+  }
+}

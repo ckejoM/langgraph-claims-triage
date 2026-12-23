@@ -1,0 +1,12 @@
+{
+  "POL-101": [],
+  "POL-102": [
+    {"date": "2026-02-14", "incident_type": "home", "amount": 1200.0},
+    {"date": "2026-06-03", "incident_type": "travel", "amount": 850.0},
+    {"date": "2026-10-19", "incident_type": "home", "amount": 2100.0}
+  ],
+  "POL-103": [],
+  "POL-104": [
+    {"date": "2026-04-11", "incident_type": "health", "amount": 400.0}
+  ]
+}
