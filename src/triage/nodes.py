@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 from langchain_ollama import ChatOllama
-from triage.models import ClaimData, InvestigationResult
+from triage.models import ClaimData, InvestigationResult, ReviewDecision
 from triage.state import TriageState
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
@@ -83,5 +83,32 @@ def investigator_node(state: TriageState) -> dict:
     )
     return {
         "investigation": result,
+        "steps": state.get("steps", 0) + 1,
+    }
+
+REVIEWER_PROMPT = (
+    "You are an insurance claims reviewer. Decide one action based strictly on the "
+    "extracted claim and deterministic investigation result:\n"
+    "- 'reject': if policy_found is false, policy_active is false, covered_incident is false, "
+    "or over_coverage_limit is in risk_flags.\n"
+    "- 'needs_more_info': if policy is active and covered, but missing_amount is in risk_flags "
+    "or critical claim details are missing.\n"
+    "- 'escalate': if frequent_claimant is in risk_flags or the case looks suspicious.\n"
+    "- 'approve': only if policy is active, covered, within_limit is true, and risk_flags is empty.\n"
+    "Keep rationale short and grounded in the facts."
+)
+def reviewer_node(state: TriageState) -> dict:
+    llm = ChatOllama(model="llama3.2:3b", temperature=0)
+    structured_llm = llm.with_structured_output(ReviewDecision)
+    payload = (
+        f"Claim:\n{state['claim'].model_dump_json(indent=2)}\n\n"
+        f"Investigation:\n{state['investigation'].model_dump_json(indent=2)}"
+    )
+    decision = structured_llm.invoke([
+        ("system", REVIEWER_PROMPT),
+        ("human", payload),
+    ])
+    return {
+        "decision": decision,
         "steps": state.get("steps", 0) + 1,
     }

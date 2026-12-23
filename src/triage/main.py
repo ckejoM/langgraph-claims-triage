@@ -15,6 +15,8 @@ def main():
     print(result["claim"].model_dump_json(indent=2))
     print("\n=== INVESTIGATION ===")
     print(result["investigation"].model_dump_json(indent=2))
+    print("\n=== REVIEW DECISION ===")
+    print(result["decision"].model_dump_json(indent=2))
     print(f"\nTotal steps: {result['steps']}")
 
 
