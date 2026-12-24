@@ -1,9 +1,9 @@
 import json
 from pathlib import Path
 from langchain_ollama import ChatOllama
+from langgraph.types import interrupt
 from triage.models import ClaimData, InvestigationResult, ReviewDecision
 from triage.state import TriageState
-from langgraph.types import interrupt
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 
@@ -14,8 +14,28 @@ EXTRACTOR_PROMPT = (
     "incident_type, estimated_amount) in missing_fields."
 )
 
+REJECT_FLAGS = {
+    "policy_not_found",
+    "inactive_policy",
+    "incident_not_covered",
+    "over_coverage_limit",
+}
+
+
 def _load_json(filename: str) -> dict:
     return json.loads((DATA_DIR / filename).read_text(encoding="utf-8"))
+
+
+def _determine_action(risk_flags: list[str]) -> str:
+    flags = set(risk_flags)
+    if flags & REJECT_FLAGS:
+        return "reject"
+    if "missing_amount" in flags:
+        return "needs_more_info"
+    if "frequent_claimant" in flags:
+        return "escalate"
+    return "approve"
+
 
 def extractor_node(state: TriageState) -> dict:
     llm = ChatOllama(model="llama3.2:3b", temperature=0)
@@ -29,6 +49,7 @@ def extractor_node(state: TriageState) -> dict:
         "claim": claim,
         "steps": state.get("steps", 0) + 1,
     }
+
 
 def investigator_node(state: TriageState) -> dict:
     claim = state["claim"]
@@ -87,31 +108,29 @@ def investigator_node(state: TriageState) -> dict:
         "steps": state.get("steps", 0) + 1,
     }
 
-REVIEWER_PROMPT = (
-    "You are an insurance claims reviewer. Check these rules in exact order and pick the FIRST one that applies:\n"
-    "1. 'reject': ONLY if risk_flags contains policy_not_found, inactive_policy, incident_not_covered, or over_coverage_limit.\n"
-    "2. 'needs_more_info': if risk_flags contains missing_amount (NEVER reject when estimated_amount is null).\n"
-    "3. 'escalate': if risk_flags contains frequent_claimant or anything suspicious.\n"
-    "4. 'approve': if risk_flags is empty and within_limit is true.\n"
-    "Keep rationale short and grounded in the facts.\n" \
-    "Example: if risk_flags is ['missing_amount'], you MUST return action='needs_more_info'.\n"
-)
 
 def reviewer_node(state: TriageState) -> dict:
+    inv = state["investigation"]
+    action = _determine_action(inv.risk_flags)
+
     llm = ChatOllama(model="llama3.2:3b", temperature=0)
     structured_llm = llm.with_structured_output(ReviewDecision)
+
     payload = (
+        f"Assigned action (do not change): {action}\n"
         f"Claim:\n{state['claim'].model_dump_json(indent=2)}\n\n"
-        f"Investigation:\n{state['investigation'].model_dump_json(indent=2)}"
+        f"Investigation:\n{inv.model_dump_json(indent=2)}"
     )
     decision = structured_llm.invoke([
-        ("system", REVIEWER_PROMPT),
+        ("system", "Write a concise rationale (and follow_up_question if needs_more_info) for the assigned action."),
         ("human", payload),
     ])
+    decision.action = action
     return {
         "decision": decision,
         "steps": state.get("steps", 0) + 1,
     }
+
 
 def escalate_fallback_node(state: TriageState) -> dict:
     max_steps = state.get("max_steps", 5)
@@ -121,6 +140,7 @@ def escalate_fallback_node(state: TriageState) -> dict:
             rationale=f"Max step limit ({max_steps}) reached without resolving missing information.",
         )
     }
+
 
 def human_approval_node(state: TriageState) -> dict:
     claim = state["claim"]
