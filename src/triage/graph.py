@@ -1,4 +1,5 @@
 from langgraph.graph import END, START, StateGraph
+from triage.tracing import traced_node
 from triage.nodes import extractor_node, investigator_node, reviewer_node, escalate_fallback_node, human_approval_node
 from triage.state import TriageState
 
@@ -18,11 +19,11 @@ def route_after_review(state: TriageState) -> str:
 def build_graph(checkpointer=None):
     builder = StateGraph(TriageState)
 
-    builder.add_node("extractor", extractor_node)
-    builder.add_node("investigator", investigator_node)
-    builder.add_node("reviewer", reviewer_node)
-    builder.add_node("escalate_fallback", escalate_fallback_node)
-    builder.add_node("human_approval", human_approval_node)
+    builder.add_node("extractor", traced_node("extractor", extractor_node))
+    builder.add_node("investigator", traced_node("investigator", investigator_node))
+    builder.add_node("reviewer", traced_node("reviewer", reviewer_node))
+    builder.add_node("escalate_fallback", traced_node("escalate_fallback", escalate_fallback_node))
+    builder.add_node("human_approval", traced_node("human_approval", human_approval_node))
 
     builder.add_edge(START, "extractor")
     builder.add_edge("extractor", "investigator")

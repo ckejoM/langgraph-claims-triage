@@ -2,11 +2,13 @@ import argparse
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
 from triage.graph import build_graph
+from triage.tracing import get_tracer, setup_tracing
 
 DB_PATH = "triage_checkpoints.db"
 
 
 def main():
+    setup_tracing()
     parser = argparse.ArgumentParser(description="LangGraph Claims Triage CLI")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
@@ -24,10 +26,13 @@ def main():
     with SqliteSaver.from_conn_string(DB_PATH) as checkpointer:
         graph = build_graph(checkpointer=checkpointer)
 
-        if args.cmd == "run":
-            result = graph.invoke({"raw_claim": args.claim}, config=config)
-        else:
-            result = graph.invoke(Command(resume=args.decision), config=config)
+        with get_tracer().start_as_current_span("triage.run") as span:
+            span.set_attribute("triage.thread_id", args.thread)
+            span.set_attribute("triage.command", args.cmd)
+            if args.cmd == "run":
+                result = graph.invoke({"raw_claim": args.claim}, config=config)
+            else:
+                result = graph.invoke(Command(resume=args.decision), config=config)
 
         if "__interrupt__" in result:
             print("=== PAUSED FOR HUMAN APPROVAL ===")
